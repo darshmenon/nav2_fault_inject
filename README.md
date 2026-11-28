@@ -1,7 +1,7 @@
 # nav2_fault_inject
 
 [![CI](https://github.com/darshmenon/nav2_fault_inject/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/darshmenon/nav2_fault_inject/actions/workflows/ci.yml)
-[![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy-blue)](https://docs.ros.org/)
+[![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Lyrical-blue)](https://docs.ros.org/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 
 **Does your robot notice when something dies?** Freeze any node of a running ROS 2 stack for a few seconds and watch what happens. No remaps, no rebuild, no root.

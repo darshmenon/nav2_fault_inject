@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.2.2
+- Builds and passes its tests on ROS 2 Lyrical in CI (not yet run against a live robot or sim on Lyrical).
+
 ## 0.2.1
 - Lint: no more `a; b` statements (flake8 clean), flake8 config in `setup.cfg`, `QUALITY_DECLARATION.md` (REP-2004 level 5).
 
