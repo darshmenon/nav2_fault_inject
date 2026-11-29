@@ -37,6 +37,8 @@ faults:
   - {at: 45, node: controller_server, for: 5}
 ```
 
+Obstacles (Gazebo only, needs the `gz` tool; unit-tested, not yet run live): `obstacle-random --seed 3 --box -2 2 -1 1` prints a repeatable scenario of boxes that block the way and cylinders that walk a line; `obstacle-run FILE --world NAME [--check]` creates and removes them on a timeline and, with `--check`, scores nav2_doctor's reaction.
+
 Or generate a random scenario that you can repeat: the same seed and options give the same file. It injects nothing by itself.
 
 ```bash

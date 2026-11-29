@@ -19,9 +19,9 @@ DEFAULT_CLEAR_WITHIN = 15.0   # seconds after the resume in which the doctor mus
 def normalize(expect):
     """expect mapping -> {detect: [codes], within, clear, clear_within, forbid: [codes]}."""
     e = dict(expect or {})
-    unknown = set(e) - {'detect', 'within', 'clear', 'clear_within', 'forbid'}
+    unknown = set(e) - {'detect', 'detect_any', 'within', 'clear', 'clear_within', 'forbid'}
     if unknown:
-        raise ValueError(f'unknown expect key(s) {sorted(unknown)}; use detect, within, clear, clear_within, forbid')
+        raise ValueError(f'unknown expect key(s) {sorted(unknown)}; use detect, detect_any, within, clear, clear_within, forbid')
 
     def codes(v):
         v = [] if v is None else ([v] if isinstance(v, str) else list(v))
@@ -33,7 +33,7 @@ def normalize(expect):
         clear_within = float(e.get('clear_within', DEFAULT_CLEAR_WITHIN))
     except (TypeError, ValueError) as err:
         raise ValueError(f'within / clear_within must be numbers: {expect!r}') from err
-    return {'detect': codes(e.get('detect')), 'within': within, 'clear': bool(e.get('clear', True)),
+    return {'detect': codes(e.get('detect')), 'detect_any': codes(e.get('detect_any')), 'within': within, 'clear': bool(e.get('clear', True)),
             'clear_within': clear_within, 'forbid': codes(e.get('forbid'))}
 
 
@@ -42,7 +42,7 @@ def evaluate(fault, pause_ts, resume_ts, reports):
     x = normalize(fault.get('expect'))
     checks = []
     if pause_ts is None or resume_ts is None:
-        return {'node': fault['node'], 'passed': False,
+        return {'node': fault.get('node') or fault.get('name', '?'), 'passed': False,
                 'checks': [{'name': 'run', 'ok': False, 'detail': 'fault was never injected / resumed'}]}
     win = [r for r in reports if pause_ts <= r['time'] <= pause_ts + x['within']]
     for code in x['detect']:
@@ -50,6 +50,11 @@ def evaluate(fault, pause_ts, resume_ts, reports):
         checks.append({'name': f'detect {code}', 'ok': hit is not None,
                        'detail': (f'seen {hit["time"] - pause_ts:.1f}s after the pause' if hit
                                   else f'not seen within {x["within"]:.0f}s of the pause')})
+    if x['detect_any']:
+        hit = next((r for r in win if any(c in r['codes'] for c in x['detect_any'])), None)
+        checks.append({'name': 'detect any of ' + '/'.join(x['detect_any']), 'ok': hit is not None,
+                       'detail': (f'seen {hit["time"] - pause_ts:.1f}s after the pause' if hit
+                                  else f'none seen within {x["within"]:.0f}s of the pause')})
     if x['clear']:
         ok = next((r for r in reports if resume_ts <= r['time'] <= resume_ts + x['clear_within'] and r['ok']), None)
         checks.append({'name': 'clear', 'ok': ok is not None,
@@ -60,7 +65,7 @@ def evaluate(fault, pause_ts, resume_ts, reports):
         bad = next((r for r in span if code in r['codes']), None)
         checks.append({'name': f'forbid {code}', 'ok': bad is None,
                        'detail': 'never seen' if bad is None else f'seen {bad["time"] - pause_ts:.1f}s after the pause'})
-    return {'node': fault['node'], 'passed': all(c['ok'] for c in checks), 'checks': checks}
+    return {'node': fault.get('node') or fault.get('name', '?'), 'passed': all(c['ok'] for c in checks), 'checks': checks}
 
 
 def parse_report(line):
@@ -133,7 +138,7 @@ class DoctorWatcher:
 def format_verdicts(verdicts, faults):
     lines = []
     for v, f in zip(verdicts, faults):
-        lines.append(f'{"PASS" if v["passed"] else "FAIL"}  {f["node"]} @{f["at"]:g}s for {f["for"]:g}s')
+        lines.append(f'{"PASS" if v["passed"] else "FAIL"}  {f.get("node") or f.get("name")} @{f["at"]:g}s for {f["for"]:g}s')
         for c in v['checks']:
             lines.append(f'       {"ok  " if c["ok"] else "FAIL"} {c["name"]}: {c["detail"]}')
     return '\n'.join(lines)

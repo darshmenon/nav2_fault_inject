@@ -8,6 +8,7 @@ import time
 
 from . import __version__
 from .check import DoctorWatcher, evaluate, format_verdicts, normalize
+from .obstacles import KINDS, obstacles_yaml, parse_obstacles, random_obstacles, run_obstacles
 from .faults import Injector, hang, list_procs, parse_scenario_full, random_scenario, run_scenario, scenario_yaml
 
 
@@ -35,7 +36,65 @@ def main(argv=None):
     g.add_argument('--min-for', type=float, default=2.0)
     g.add_argument('--max-for', type=float, default=8.0)
     g.add_argument('--gap', type=float, default=5.0, help='minimum healthy time before each fault')
+    o = sub.add_parser('obstacle-random', help='print a seeded obstacle scenario for a Gazebo world (injects nothing)')
+    o.add_argument('--seed', type=int, required=True)
+    o.add_argument('--count', type=int, default=2)
+    o.add_argument('--over', type=float, default=90.0)
+    o.add_argument('--box', type=float, nargs=4, required=True, metavar=('XMIN', 'XMAX', 'YMIN', 'YMAX'),
+                   help='world-frame area the obstacles may appear in')
+    o.add_argument('--kinds', nargs='+', choices=KINDS, default=list(KINDS))
+    o.add_argument('--min-for', type=float, default=5.0)
+    o.add_argument('--max-for', type=float, default=15.0)
+    o.add_argument('--gap', type=float, default=5.0)
+    q = sub.add_parser('obstacle-run', help='create and remove obstacles in a Gazebo world on a timeline (needs the gz tool)')
+    q.add_argument('scenario')
+    q.add_argument('--world', required=True, help='Gazebo world name (the <world name=...> in the sdf)')
+    q.add_argument('--timeline', help='write the timeline as JSON')
+    q.add_argument('--check', action='store_true', help='run nav2_doctor alongside and assert each obstacle\'s `expect:`')
+    q.add_argument('--doctor-cmd')
+    q.add_argument('--ns', default='')
     a = ap.parse_args(argv)
+
+    if a.cmd == 'obstacle-random':
+        try:
+            obs = random_obstacles(a.seed, a.count, a.over, tuple(a.box), tuple(a.kinds), a.min_for, a.max_for, a.gap)
+        except ValueError as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 2
+        print(obstacles_yaml(obs, f'obstacle-random --seed {a.seed} --count {a.count} --over {a.over:g} --box '
+                                  f'{" ".join(f"{v:g}" for v in a.box)} --kinds {" ".join(a.kinds)}'), end='')
+        return 0
+
+    if a.cmd == 'obstacle-run':
+        try:
+            obs = parse_obstacles(open(a.scenario).read())
+            for ob in obs:
+                normalize(ob['expect'])
+            w, marks = None, []
+            if a.check:
+                w = DoctorWatcher(a.doctor_cmd, a.ns)
+                w.start()
+                if not w.wait_for_first(20):
+                    w.stop()
+                    print(f'error: doctor produced no report: {w.stderr.strip() or "no output"}', file=sys.stderr)
+                    return 2
+            try:
+                tl = run_obstacles(obs, a.world, a.dry_run, marks=marks)
+                if w:
+                    time.sleep(max(normalize(ob['expect'])['clear_within'] for ob in obs) + 1)
+            finally:
+                if w:
+                    w.stop()
+            if a.timeline:
+                json.dump(tl, open(a.timeline, 'w'), indent=2)
+            if w:
+                verdicts = [evaluate(ob, m.get('pause_ts'), m.get('resume_ts'), w.reports) for ob, m in zip(obs, marks)]
+                print(format_verdicts(verdicts, obs))
+                return 0 if all(v['passed'] for v in verdicts) else 1
+        except (ValueError, RuntimeError, OSError) as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 2
+        return 0
 
     if a.cmd == 'random':
         try:

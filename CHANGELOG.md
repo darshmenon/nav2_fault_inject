@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `obstacle-random` and `obstacle-run`: seeded obstacle injection into a Gazebo world with the `gz` tool (a box that suddenly blocks a corridor, or a cylinder that walks a line), scored by nav2_doctor through the same `expect:` rules; new `detect_any` key (one of several codes is enough). Unit-tested with a fake `gz`; not yet run against a live sim.
 
 ## 0.3.0
 - `random NODE... --seed N`: prints a repeatable random scenario file (one fault at a time, minimum healthy gap). Unit-tested; not yet run against a live stack.
