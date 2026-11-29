@@ -5,7 +5,10 @@ No remaps, no rebuild: pausing the process that hosts a node freezes everything 
 Safety: only processes in OUR ROS_DOMAIN_ID whose command line names the node exactly are touched,
 and every paused process is resumed on exit, error or Ctrl+C.
 """
+import json
+import math
 import os
+import random
 import signal
 import time
 from dataclasses import dataclass
@@ -144,6 +147,35 @@ def parse_scenario_full(text):
 def parse_scenario(text):
     """Same file as parse_scenario_full, as sorted [(at, node, dur)] tuples (no expectations)."""
     return [(f['at'], f['node'], f['for']) for f in parse_scenario_full(text)]
+
+
+def random_scenario(nodes, count, over, seed, min_for=2.0, max_for=8.0, gap=5.0):
+    """Seeded random faults as [(at, node, for)]: one at a time, at least `gap` s apart, all over within `over` s.
+
+    Only random.random() is used, so a seed gives the same scenario on every Python version.
+    """
+    if not nodes:
+        raise ValueError('name at least one node')
+    if count < 1 or not 0 < min_for <= max_for or gap < 0:
+        raise ValueError('need --count >= 1, 0 < --min-for <= --max-for and --gap >= 0')
+    rng = random.Random(seed)
+    picks = [(nodes[int(rng.random() * len(nodes))], round(min_for + rng.random() * (max_for - min_for), 1))
+             for _ in range(count)]
+    slack = over - gap * count - sum(d for _, d in picks)
+    if slack < 0:
+        raise ValueError(f'{count} faults need {over - slack:.1f} s with this seed: raise --over, or lower --count, --gap or --max-for')
+    out, busy = [], 0.0
+    for i, (extra, (node, dur)) in enumerate(zip(sorted(rng.random() * slack for _ in range(count)), picks)):
+        # rounded down, so rounding never pushes the last fault past `over`
+        out.append((math.floor((gap * (i + 1) + busy + extra) * 10 + 1e-6) / 10, node, dur))
+        busy += dur
+    return out
+
+
+def scenario_yaml(faults, header=''):
+    """The scenario file for [(at, node, for)], readable by `run`."""
+    lines = [f'# {header}'] if header else []
+    return '\n'.join(lines + ['faults:'] + [f'  - {{at: {at}, node: {json.dumps(n)}, for: {d}}}' for at, n, d in faults]) + '\n'
 
 
 def run_scenario(faults, domain=None, inj=None, now=time.monotonic, sleep=time.sleep, proc_root='/proc', marks=None):

@@ -8,7 +8,7 @@ import time
 
 from . import __version__
 from .check import DoctorWatcher, evaluate, format_verdicts, normalize
-from .faults import Injector, hang, list_procs, parse_scenario_full, run_scenario
+from .faults import Injector, hang, list_procs, parse_scenario_full, random_scenario, run_scenario, scenario_yaml
 
 
 def main(argv=None):
@@ -27,7 +27,25 @@ def main(argv=None):
     r.add_argument('--check', action='store_true', help='run nav2_doctor alongside and assert each fault\'s `expect:`; exit 1 on any FAIL')
     r.add_argument('--doctor-cmd', help='command emitting nav2_doctor --json lines (default: python -m nav2_doctor.doctor)')
     r.add_argument('--ns', default='', help='namespace passed to the doctor')
+    g = sub.add_parser('random', help='print a seeded random scenario file (injects nothing)')
+    g.add_argument('nodes', nargs='+', help='nodes that may be paused')
+    g.add_argument('--seed', type=int, required=True, help='same seed and options give the same scenario')
+    g.add_argument('--count', type=int, default=3)
+    g.add_argument('--over', type=float, default=120.0, help='all faults end within this many seconds (default 120)')
+    g.add_argument('--min-for', type=float, default=2.0)
+    g.add_argument('--max-for', type=float, default=8.0)
+    g.add_argument('--gap', type=float, default=5.0, help='minimum healthy time before each fault')
     a = ap.parse_args(argv)
+
+    if a.cmd == 'random':
+        try:
+            faults = random_scenario(a.nodes, a.count, a.over, a.seed, a.min_for, a.max_for, a.gap)
+        except ValueError as e:
+            print(f'error: {e}', file=sys.stderr)
+            return 2
+        print(scenario_yaml(faults, f'random --seed {a.seed} --count {a.count} --over {a.over:g} --min-for {a.min_for:g} '
+                                    f'--max-for {a.max_for:g} --gap {a.gap:g} {" ".join(a.nodes)}'), end='')
+        return 0
 
     if a.cmd == 'list':
         procs = list_procs(a.domain)

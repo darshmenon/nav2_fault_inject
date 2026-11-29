@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `random NODE... --seed N`: prints a repeatable random scenario file (one fault at a time, minimum healthy gap). Unit-tested; not yet run against a live stack.
 
 ## 0.2.3
 - First release on PyPI. No code changes.

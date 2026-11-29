@@ -37,6 +37,14 @@ faults:
   - {at: 45, node: controller_server, for: 5}
 ```
 
+Or generate a random scenario that you can repeat: the same seed and options give the same file. It injects nothing by itself.
+
+```bash
+nav2_fault_inject random controller_server planner_server --seed 7 --count 4 --over 90 > scenario.yaml
+```
+
+Faults come one at a time, with a healthy gap before each (`--gap`, default 5 s). Read the file, then pass it to `run`.
+
 Add `expect:` and `run --check` to turn a scenario into a pass/fail test (needs [nav2_doctor](https://github.com/darshmenon/nav2_doctor)):
 
 ```yaml
@@ -82,6 +90,6 @@ Most robot stacks are only ever tested on the happy path. This makes "what if th
 ## Roadmap
 
 - topic faults through a relay: drop, delay, rate limit; `cmd_vel` blackhole; clock jump
-- seeded random chaos mode; kill-and-respawn checks; CPU load
+- kill-and-respawn checks; CPU load
 
 Build: `colcon build --packages-select nav2_fault_inject`. Tests: `python3 -m pytest test` (no ROS needed).

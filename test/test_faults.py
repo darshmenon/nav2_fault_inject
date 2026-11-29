@@ -216,3 +216,28 @@ def test_log_lines_carry_wall_clock_time():
     import re
     assert all(re.match(r'\d\d:\d\d:\d\d \[ *[\d.]+s\] (PAUSE|RESUME)', l) for l in lines) and len(lines) == 2
     assert all(re.fullmatch(r'\d\d:\d\d:\d\d', e['wall']) for e in inj.timeline)
+
+
+def test_random_scenario_is_seeded_spaced_and_bounded():
+    a = faults.random_scenario(['a', 'b'], 5, 90, seed=7)
+    assert a == faults.random_scenario(['a', 'b'], 5, 90, seed=7)
+    assert a != faults.random_scenario(['a', 'b'], 5, 90, seed=8)
+    for seed in range(200):
+        end = 0.0
+        for at, node, dur in faults.random_scenario(['a', 'b'], 5, 75, seed=seed):
+            assert node in ('a', 'b') and 2.0 <= dur <= 8.0
+            assert at - end >= 5.0 - 0.11            # one fault at a time (times are rounded to 0.1 s)
+            end = at + dur
+        assert end <= 75 + 1e-9
+
+
+def test_random_scenario_file_parses_back():
+    f = faults.random_scenario(['controller_server'], 3, 60, seed=1)
+    assert faults.parse_scenario(faults.scenario_yaml(f, 'x')) == f
+
+
+def test_random_scenario_rejects_what_does_not_fit():
+    for kw in (dict(nodes=[], count=1, over=60), dict(nodes=['a'], count=10, over=20), dict(nodes=['a'], count=0, over=60),
+               dict(nodes=['a'], count=1, over=60, min_for=5, max_for=2)):
+        with pytest.raises(ValueError):
+            faults.random_scenario(seed=1, **kw)
