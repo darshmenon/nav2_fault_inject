@@ -12,6 +12,14 @@
 
 Built alongside [rosnav](https://github.com/darshmenon/rosnav), a ROS 2 Nav2 stack with SLAM, frontier exploration and multi-robot fleets, and tested on its live Gazebo maze sim.
 
+## Install
+
+```bash
+pip install nav2_fault_inject      # Linux; latest main instead: pip install git+https://github.com/darshmenon/nav2_fault_inject
+```
+
+A pip install puts the `nav2_fault_inject` command on your PATH; run it directly. The `ros2 run` form below needs the colcon build.
+
 ## Quick start
 
 ```bash
@@ -75,6 +83,5 @@ Most robot stacks are only ever tested on the happy path. This makes "what if th
 
 - topic faults through a relay: drop, delay, rate limit; `cmd_vel` blackhole; clock jump
 - seeded random chaos mode; kill-and-respawn checks; CPU load
-- PyPI release
 
 Build: `colcon build --packages-select nav2_fault_inject`. Tests: `python3 -m pytest test` (no ROS needed).

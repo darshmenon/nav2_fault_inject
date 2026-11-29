@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.2.3
+- First release on PyPI. No code changes.
+
 ## 0.2.2
 - Builds and passes its tests on ROS 2 Lyrical in CI (not yet run against a live robot or sim on Lyrical).
 
