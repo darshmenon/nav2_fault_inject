@@ -4,7 +4,22 @@
 [![ROS 2](https://img.shields.io/badge/ROS%202-Humble%20%7C%20Jazzy%20%7C%20Lyrical-blue)](https://docs.ros.org/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 
-**Does your robot notice when something dies?** Freeze any node of a running ROS 2 stack for a few seconds and watch what happens. No remaps, no rebuild, no root.
+**Use it when** you want to know what your robot does if one of its programs hangs: does anything notice, and does it recover? For sims and safely stopped test setups only.
+
+**What it does:** pauses a chosen ROS 2 node (one running program) for a few seconds, then resumes it. Pausing freezes the whole process the node runs in. No code changes, rebuild or root access needed. Linux only.
+
+**What you get back:** a time-stamped record of what was paused and resumed:
+
+```
+13:58:10 [  0.02s] PAUSE   parameter_bridge (pid 511740)
+13:58:18 [  8.02s] RESUME  parameter_bridge (pid 511740)
+```
+
+**First command,** with your ROS 2 stack running and the same `ROS_DOMAIN_ID` in this shell (after [Install](#install)). It only lists the nodes you could pause:
+
+```bash
+nav2_fault_inject list
+```
 
 ![nav2_fault_inject freezing the sim bridge for 8 seconds while nav2_doctor reports the stale TF, odom, scan and costmap, then recovers](docs/demo.gif)
 
@@ -18,7 +33,7 @@ Built alongside [rosnav](https://github.com/darshmenon/rosnav), a ROS 2 Nav2 sta
 pip install nav2_fault_inject      # Linux; latest main instead: pip install git+https://github.com/darshmenon/nav2_fault_inject
 ```
 
-A pip install puts the `nav2_fault_inject` command on your PATH; run it directly. The `ros2 run` form below needs the colcon build.
+On systems that block system-wide `pip install` (for example Ubuntu 24.04), install into a virtual environment. A pip install puts the `nav2_fault_inject` command on your PATH; run it directly. The `ros2 run` form below needs the colcon build.
 
 ## Quick start
 
@@ -35,6 +50,12 @@ ros2 run nav2_fault_inject nav2_fault_inject --dry-run hang bt_navigator --for 3
 faults:
   - {at: 20, node: parameter_bridge,  for: 8}
   - {at: 45, node: controller_server, for: 5}
+```
+
+Obstacle commands are not in the PyPI release (0.3.0); to use them, install from GitHub:
+
+```bash
+pip install --force-reinstall git+https://github.com/darshmenon/nav2_fault_inject
 ```
 
 Obstacles (Gazebo only, needs the `gz` tool; unit-tested, not yet run live): `obstacle-random --seed 3 --box -2 2 -1 1` prints a repeatable scenario of boxes that block the way and cylinders that walk a line; `obstacle-run FILE --world NAME [--check]` creates and removes them on a timeline and, with `--check`, scores nav2_doctor's reaction.
