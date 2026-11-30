@@ -87,3 +87,12 @@ def test_cli_random_prints_a_scenario(capsys):
 def test_a_block_can_span_a_corridor():
     o = ob.parse_obstacles('[{at: 1, for: 2, kind: block, x: 0, y: 0, size: 0.4, width: 9.6}]')[0]
     assert '<size>0.4 9.6 0.6</size>' in ob.model_sdf(o)
+
+
+def test_obstacles_reject_non_finite_numbers_and_non_lists():
+    parse_obstacles = ob.parse_obstacles
+    import pytest
+    for text in ('- {at: .nan, kind: block, x: 0, y: 0, for: 1}\n', '- {at: 0, kind: block, x: .inf, y: 0, for: 1}\n',
+                 '- {at: 0, kind: block, x: 0, y: 0, for: .inf}\n', 'obstacles: 5\n'):
+        with pytest.raises(ValueError):
+            parse_obstacles(text)

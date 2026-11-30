@@ -128,13 +128,17 @@ def parse_scenario_full(text):
     """YAML list of {at, node, for, expect?}. Returns sorted dicts {at, node, for, expect}."""
     import yaml
     data = yaml.safe_load(text)
-    items = data['faults'] if isinstance(data, dict) else data
+    items = data.get('faults') if isinstance(data, dict) else data
+    if not isinstance(items, list):
+        raise ValueError('scenario must be a list of faults, or a mapping with a `faults:` list')
     out = []
     for i, it in enumerate(items):
         try:
             at, node, dur = float(it['at']), str(it['node']), float(it['for'])
         except (KeyError, TypeError, ValueError) as e:
             raise ValueError(f'fault #{i + 1} needs numeric `at`, `for` and a `node`: {it!r}') from e
+        if not (math.isfinite(at) and math.isfinite(dur)):
+            raise ValueError(f'fault #{i + 1}: `at` and `for` must be finite numbers: {it!r}')
         if at < 0 or dur <= 0:
             raise ValueError(f'fault #{i + 1}: `at` must be >= 0 and `for` > 0: {it!r}')
         exp = it.get('expect')

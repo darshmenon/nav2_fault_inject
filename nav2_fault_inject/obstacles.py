@@ -18,7 +18,9 @@ def parse_obstacles(text):
     """YAML -> sorted list of dicts {at, for, kind, x, y, yaw, speed, size, name, expect}."""
     import yaml
     data = yaml.safe_load(text)
-    items = data['obstacles'] if isinstance(data, dict) else data
+    items = data.get('obstacles') if isinstance(data, dict) else data
+    if items is not None and not isinstance(items, list):
+        raise ValueError('scenario must be a list of obstacles, or a mapping with an `obstacles:` list')
     out = []
     for i, it in enumerate(items or []):
         try:
@@ -29,6 +31,9 @@ def parse_obstacles(text):
                  'name': str(it.get('name', f'fault_obstacle_{i + 1}')), 'expect': it.get('expect')}
         except (KeyError, TypeError, ValueError) as e:
             raise ValueError(f'obstacle #{i + 1} needs numeric at, for, x, y and a kind: {it!r}') from e
+        bad = [k for k in ('at', 'for', 'x', 'y', 'yaw', 'speed', 'size', 'width') if not math.isfinite(o[k])]
+        if bad:
+            raise ValueError(f'obstacle #{i + 1}: {", ".join(bad)} must be finite numbers: {it!r}')
         if o['kind'] not in KINDS:
             raise ValueError(f'obstacle #{i + 1}: kind must be one of {KINDS}: {o["kind"]!r}')
         if o['at'] < 0 or o['for'] <= 0 or o['size'] <= 0 or o['width'] <= 0 or o['speed'] < 0:

@@ -241,3 +241,11 @@ def test_random_scenario_rejects_what_does_not_fit():
                dict(nodes=['a'], count=1, over=60, min_for=5, max_for=2)):
         with pytest.raises(ValueError):
             faults.random_scenario(seed=1, **kw)
+
+
+def test_scenario_rejects_non_finite_times_and_empty_files():
+    from nav2_fault_inject.faults import parse_scenario_full
+    import pytest
+    for text in ('', 'faults:\n', 'foo: 1\n', '- {at: .nan, node: a, for: 1}\n', '- {at: 1, node: a, for: .inf}\n'):
+        with pytest.raises(ValueError):
+            parse_scenario_full(text)
